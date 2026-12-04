@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   agentops:
-    uses: donny-devops/github-actions-templates/.github/workflows/reusable-agentops.yml@main
+    uses: donny-devops/github-actions-templates/.github/workflows/reusable-agentops.yml@a37f8ff5812e7d0811c351a23879ebf0c739fdd0 # main
     with:
       python-version: '3.12'
       node-version: '22'
