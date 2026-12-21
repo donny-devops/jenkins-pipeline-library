@@ -58,8 +58,10 @@ jenkins-pipeline-library/
 │   ├── dynamic/
 │   │   ├── PipelineConfig.groovy        # Searches & parses pipeline.yaml/json
 │   │   └── StageFactory.groovy          # Resolves DAG dependsOn & executes stages
-│   └── mpl/
-│       └── MPLManager.groovy            # Resolves modular steps & project overrides
+│   ├── mpl/
+│   │   └── MPLManager.groovy            # Resolves modular steps & project overrides
+│   └── util/
+│       └── Shell.groovy                 # Shell quoting helper for safe `sh` commands
 ├── resources/
 │   ├── mpl/modules/                     # Default modular step scripts
 │   │   ├── Build.groovy                 # Language-aware build execution
@@ -75,6 +77,8 @@ jenkins-pipeline-library/
 │   └── dynamic-dag-app/                 # Zero-code Jenkinsfile with pipeline.yaml DAG
 ├── tests/
 │   └── test_groovy_syntax.py            # Zero-dependency test & DAG validator suite
+├── scripts/
+│   └── groovy-parse-check.groovy        # Groovy compiler parse check used by CI
 ├── .github/workflows/
 │   ├── ci.yml                           # GitHub Actions CI validator & Gitleaks scan
 │   └── security-hygiene.yml             # Branch protection and code hygiene check
@@ -318,12 +322,24 @@ The library includes a zero-dependency test suite in `tests/test_groovy_syntax.p
 ### Run Test Suite Locally:
 ```bash
 python tests/test_groovy_syntax.py
+
+# Real Groovy parser check (same Groovy 2.4 language level as Jenkins CPS)
+curl -fsSLO https://repo1.maven.org/maven2/org/codehaus/groovy/groovy/2.4.21/groovy-2.4.21.jar
+java -cp groovy-2.4.21.jar groovy.ui.GroovyMain scripts/groovy-parse-check.groovy \
+  $(git ls-files '*.groovy' '*Jenkinsfile')
 ```
 
 ### GitHub Actions CI:
 Every push and pull request executes `.github/workflows/ci.yml` verifying:
 1. Python Groovy and DAG structural checks.
-2. Gitleaks secret scanning across full commit history.
+2. A parse of every `*.groovy` file and `Jenkinsfile` with the Groovy 2.4 compiler front end.
+3. Gitleaks secret scanning across full commit history.
+
+### Writing `sh` steps safely
+Quote any configuration-supplied value before interpolating it into a shell
+command with `com.pipeline.util.Shell.quote(value)`, and keep credentials in
+`withCredentials` environment variables (`\$VAR` escaped in the Groovy string)
+so they are never expanded into the command line.
 
 ---
 

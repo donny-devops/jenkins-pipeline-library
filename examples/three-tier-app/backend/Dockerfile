@@ -7,6 +7,9 @@ RUN mvn clean package -DskipTests -B
 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-COPY --from=builder /app/target/*.jar app.jar
+RUN addgroup -S app && adduser -S -G app -u 10001 app
+COPY --from=builder --chown=app:app /app/target/*.jar app.jar
+# Run as an unprivileged user
+USER 10001
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -1,5 +1,7 @@
 package com.pipeline.deployer
 
+import com.pipeline.util.Shell
+
 /**
  * TierDeployer — orchestrates the full lifecycle of a 3-tier application.
  *
@@ -182,7 +184,7 @@ class TierDeployer implements Serializable {
             return
         }
         steps.retry(3) {
-            steps.sh "curl -fsSL --max-time 10 '${url}' -o /dev/null"
+            steps.sh "curl -fsSL --max-time 10 ${Shell.quote(url)} -o /dev/null"
         }
         steps.echo "Smoke test passed: ${url}"
     }

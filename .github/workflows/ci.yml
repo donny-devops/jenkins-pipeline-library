@@ -5,27 +5,72 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Jenkins' CPS engine runs Groovy 2.4.x; parse with the same language level.
+  GROOVY_VERSION: "2.4.21"
+  GROOVY_SHA256: "cc637a03e8ffddd487177bed948f162200a08f4847089091e06d70c2a1480fee"
 
 jobs:
   validate-groovy:
     name: Validate Groovy Pipeline Code
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: '3.11'
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
       - name: Run Groovy Syntax & Schema Validator
         run: python tests/test_groovy_syntax.py
+
+  parse-groovy:
+    name: Groovy Parser Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '11'
+      - name: Download Groovy (checksum verified)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/groovy.jar" \
+            "https://repo1.maven.org/maven2/org/codehaus/groovy/groovy/${GROOVY_VERSION}/groovy-${GROOVY_VERSION}.jar"
+          echo "${GROOVY_SHA256}  $RUNNER_TEMP/groovy.jar" | sha256sum -c -
+      - name: Parse all Groovy sources and Jenkinsfiles
+        run: |
+          mapfile -t files < <(git ls-files '*.groovy' '*Jenkinsfile')
+          java -cp "$RUNNER_TEMP/groovy.jar" groovy.ui.GroovyMain \
+            scripts/groovy-parse-check.groovy "${files[@]}"
 
   secret-scanning:
     name: Secret Scanning
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # gitleaks-action lists PR commits
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

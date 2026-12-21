@@ -42,7 +42,7 @@
  *     - name: Unit Tests
  *       script: mvn test -B
  *       reports:
- *         junit: "**/surefire-reports/*.xml"
+ *         junit: "target/surefire-reports/TEST-*.xml"
  *
  *     - name: Integration Tests
  *       enabled: "{{ env.BRANCH_NAME != 'feature/*' }}"

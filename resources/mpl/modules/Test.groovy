@@ -1,16 +1,17 @@
-/**
- * MPL Default Module: Test
- *
- * Runs unit/integration tests, publishes JUnit results, and optionally
- * enforces a minimum code coverage threshold.
- *
- * Config keys:
- *   tool          - maven | gradle | npm | yarn | python (default: maven)
- *   testGoals     - override test command
- *   testReports   - JUnit XML glob (default: **/test-results/**/*.xml)
- *   coverageMin   - minimum line coverage % (0 = skip check, default: 0)
- *   failFast      - abort pipeline on first test failure (default: false)
- */
+// MPL Default Module: Test
+//
+// Runs unit/integration tests, publishes JUnit results, and optionally
+// enforces a minimum code coverage threshold.
+//
+// (Line comments on purpose: the glob below contains "*/", which would
+// terminate a /* ... */ block comment and break the script.)
+//
+// Config keys:
+//   tool          - maven | gradle | npm | yarn | python (default: maven)
+//   testGoals     - override test command
+//   testReports   - JUnit XML glob (default: **/test-results/**/*.xml,**/surefire-reports/**/*.xml)
+//   coverageMin   - minimum line coverage % (0 = skip check, default: 0)
+//   failFast      - abort pipeline on first test failure (default: false)
 
 def tool      = config.get('tool', 'maven')
 def failFast  = config.get('failFast', false)
