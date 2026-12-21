@@ -1,5 +1,7 @@
 package com.pipeline.deployer
 
+import com.pipeline.util.Shell
+
 /**
  * DockerBuilder — wraps Docker image build and push operations.
  *
@@ -90,6 +92,9 @@ class DockerBuilder implements Serializable {
     }
 
     private String buildArgsFragment(Map args) {
-        return args.collect { k, v -> "--build-arg ${k}=${v}" }.join(' ')
+        // Quote each KEY=VALUE pair so config values cannot inject shell syntax.
+        // Note: build args are visible in `sh` logs and image history; never
+        // pass secrets this way (use BuildKit --secret instead).
+        return args.collect { k, v -> "--build-arg ${Shell.quote("${k}=${v}")}" }.join(' ')
     }
 }

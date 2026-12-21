@@ -1,5 +1,7 @@
 package com.pipeline.deployer
 
+import com.pipeline.util.Shell
+
 /**
  * K8sDeployer — wraps kubectl and Helm operations for tier deployments.
  *
@@ -92,7 +94,7 @@ class K8sDeployer implements Serializable {
     void healthCheck(String tier, String url) {
         steps.retry(cfg.get('healthCheckRetries', 5) as int) {
             steps.sleep(cfg.get('healthCheckDelaySec', 10) as int)
-            steps.sh "curl -fsSL --max-time 15 '${url}' -o /dev/null"
+            steps.sh "curl -fsSL --max-time 15 ${Shell.quote(url)} -o /dev/null"
         }
         steps.echo "${tier} health check passed: ${url}"
     }
