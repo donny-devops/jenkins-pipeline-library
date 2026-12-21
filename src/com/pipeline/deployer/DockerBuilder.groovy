@@ -94,7 +94,7 @@ class DockerBuilder implements Serializable {
     private String buildArgsFragment(Map args) {
         // Quote each KEY=VALUE pair so config values cannot inject shell syntax.
         // Note: build args are visible in `sh` logs and image history; never
-        // pass secrets this way (use BuildKit --secret instead).
+        // pass secrets this way; use BuildKit secret mounts instead.
         return args.collect { k, v -> "--build-arg ${Shell.quote("${k}=${v}")}" }.join(' ')
     }
 }
