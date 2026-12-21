@@ -29,18 +29,18 @@ class K8sDeployer implements Serializable {
         def timeout   = cfg.get('helmTimeout', '5m')
 
         withKube {
-            def valuesFlag = valueFile ? "--values ${valueFile}" : ''
+            def valuesFlag = valueFile ? "--values ${Shell.quote(valueFile)}" : ''
             def setFlags = [
                 "image.tag=${imageTag}",
                 "image.repository=${cfg.registry}/${tcfg.image ?: tier}",
-            ].collect { "--set ${it}" }.join(' ')
+            ].collect { "--set ${Shell.quote(it)}" }.join(' ')
 
             steps.sh """
-                helm upgrade --install ${release} ${chart} \\
-                  --namespace ${namespace} \\
+                helm upgrade --install ${Shell.quote(release)} ${Shell.quote(chart)} \\
+                  --namespace ${Shell.quote(namespace)} \\
                   --create-namespace \\
                   --atomic \\
-                  --timeout ${timeout} \\
+                  --timeout ${Shell.quote(timeout)} \\
                   --history-max 5 \\
                   ${valuesFlag} \\
                   ${setFlags}
@@ -61,13 +61,15 @@ class K8sDeployer implements Serializable {
             // Substitute IMAGE_TAG and REGISTRY placeholders in manifests using
             // envsubst so the files themselves don't need to be edited.
             steps.sh """
-                export IMAGE_TAG="${imageTag}"
-                export REGISTRY="${registry}"
-                export IMAGE="${registry}/${image}:${imageTag}"
-                export NAMESPACE="${namespace}"
+                export IMAGE_TAG=${Shell.quote(imageTag)}
+                export REGISTRY=${Shell.quote(registry)}
+                export IMAGE=${Shell.quote("${registry}/${image}:${imageTag}")}
+                export NAMESPACE=${Shell.quote(namespace)}
+                K8S_DIR=${Shell.quote(k8sDir)}
 
-                for f in \$(ls ${k8sDir}*.yaml ${k8sDir}*.yml 2>/dev/null); do
-                  envsubst < "\$f" | kubectl apply -f - --namespace ${namespace}
+                for f in "\$K8S_DIR"*.yaml "\$K8S_DIR"*.yml; do
+                  [ -e "\$f" ] || continue
+                  envsubst < "\$f" | kubectl apply -f - --namespace "\$NAMESPACE"
                 done
             """.stripIndent()
         }
@@ -82,9 +84,9 @@ class K8sDeployer implements Serializable {
 
         withKube {
             steps.sh """
-                kubectl rollout status deployment/${deployment} \\
-                  --namespace ${namespace} \\
-                  --timeout=${timeout}
+                kubectl rollout status ${Shell.quote("deployment/${deployment}")} \\
+                  --namespace ${Shell.quote(namespace)} \\
+                  --timeout=${Shell.quote(timeout)}
             """.stripIndent()
         }
     }

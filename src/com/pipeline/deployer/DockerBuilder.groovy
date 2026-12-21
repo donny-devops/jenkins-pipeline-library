@@ -41,30 +41,30 @@ class DockerBuilder implements Serializable {
                 passwordVariable: 'DOCKER_PASS',
             )
         ]) {
-            steps.sh "echo \"\$DOCKER_PASS\" | docker login ${cfg.registry} -u \"\$DOCKER_USER\" --password-stdin"
+            steps.sh "echo \"\$DOCKER_PASS\" | docker login ${Shell.quote(cfg.registry)} -u \"\$DOCKER_USER\" --password-stdin"
         }
 
         // Build with the first (primary) tag.
         steps.sh """
             docker build \\
               --pull \\
-              --file ${opts.dockerfile} \\
+              --file ${Shell.quote(opts.dockerfile)} \\
               ${buildArgsStr} \\
               --label "org.opencontainers.image.source=\${GIT_URL:-unknown}" \\
               --label "org.opencontainers.image.revision=\${GIT_COMMIT:-unknown}" \\
               --label "org.opencontainers.image.created=\$(date -u +%Y-%m-%dT%H:%M:%SZ)" \\
-              --tag ${primaryTag} \\
-              ${opts.context}
+              --tag ${Shell.quote(primaryTag)} \\
+              ${Shell.quote(opts.context)}
         """.stripIndent()
 
         // Apply additional tags locally (cheap — just metadata).
         tags.drop(1).each { tag ->
-            steps.sh "docker tag ${primaryTag} ${fullImage}:${tag}"
+            steps.sh "docker tag ${Shell.quote(primaryTag)} ${Shell.quote("${fullImage}:${tag}")}"
         }
 
         // Push all tags.
         tags.each { tag ->
-            steps.sh "docker push ${fullImage}:${tag}"
+            steps.sh "docker push ${Shell.quote("${fullImage}:${tag}")}"
         }
 
         steps.echo "Pushed ${tags.size()} tag(s) for ${fullImage}: ${tags.join(', ')}"
